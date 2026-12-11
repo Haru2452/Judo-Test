@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>柔道 節別学習クイズ</title>
+<style>
+:root{color-scheme:light;--ink:#172033;--muted:#65718a;--line:#dce3ee;--paper:#fff;--bg:#f2f5fa;--blue:#2457c5;--blue2:#eaf0ff;--green:#16834b;--red:#c43d48}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;color:var(--ink)}
+main{width:min(780px,100%);margin:0 auto;padding:20px 14px 40px}header{margin:8px 0 18px}h1{font-size:clamp(24px,5vw,34px);margin:0 0 6px}header p,.muted{color:var(--muted)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 8px 28px #1c315010;margin-bottom:14px}
+label{font-weight:750;display:block;margin:14px 0 7px}select,input{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:11px;background:white;color:var(--ink)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:11px;padding:13px 17px;min-height:46px;font-weight:750;font-size:15px;cursor:pointer}.primary{background:var(--blue);color:white}.secondary{background:#edf1f7;color:var(--ink)}
+.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px}.track{height:8px;background:#e8edf5;border-radius:99px;overflow:hidden;margin:12px 0 20px}.fill{height:100%;width:0;background:var(--blue)}
+.chapter{font-weight:800;color:var(--blue);font-size:14px}.question{font-size:19px;line-height:1.9;margin:10px 0 18px;font-weight:750;white-space:pre-wrap}.question strong{color:var(--blue);font-weight:900;background:#edf2ff;border-radius:5px;padding:0 3px}
+.answers{display:grid;gap:9px}.choice{width:100%;text-align:left;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink);font-size:16px;font-weight:650;display:flex;gap:12px;align-items:center}.choice:disabled{cursor:default}.choice.correct{border-color:var(--green);background:#eaf8f0}.choice.wrong{border-color:var(--red);background:#fff0f0}.letter{width:28px;height:28px;border-radius:8px;background:#eef1f7;display:grid;place-items:center;flex:none}
+.feedback{display:none;margin-top:14px;padding:12px;border-radius:12px;line-height:1.6}.feedback.show{display:block}.good{background:#eaf8f0;color:#12643b}.bad{background:#fff0f0;color:#9e2731}
+.hidden{display:none!important}.result{text-align:center}.score{font-size:48px;font-weight:850;color:var(--blue)}.small{font-size:13px;line-height:1.6;color:var(--muted)}
+@media(max-width:480px){main{padding:12px 10px 28px}.panel{padding:15px}.question{font-size:17px}}
+</style></head><body><main>
+<header><h1>柔道 節別学習クイズ</h1><p>資料の問題文をもとに、節ごとに学習できます。カッコ内の空欄を入力して答えよう。</p></header>
+<section id="start" class="panel">
+<h2>出題設定</h2>
+<label for="chapterSelect">出題する節</label>
+<select id="chapterSelect"><option value="all">全範囲（最低限覚えること＋第1節〜第4節）</option><option value="0">黒帯をつけるにあたり最低限覚えること（21問）</option><option value="1">第1節 基本に関する問題（1〜23）</option><option value="2">第2節 技（わざ）に関する問題（24〜43）</option><option value="3">第3節 稽古及び試合に関する問題（44〜52）</option><option value="4">第4節 審判規定に関する問題（53〜105）</option></select>
+<label for="modeSelect">回答方法</label>
+<select id="modeSelect"><option value="choice">4択で回答</option><option value="input">答えを入力（記述式）</option></select>
+<label for="countSelect">出題数</label>
+<select id="countSelect"><option value="all">選んだ範囲の全問</option><option value="20">ランダム20問</option><option value="10">ランダム10問</option></select>
+<div class="actions"><button class="primary" onclick="startQuiz()">スタート</button></div>
+<p class="small">入力回答は、全角・半角の数字や前後の空白をある程度そろえて判定します。漢字・かなの表記違いがある場合は、正解表示を確認してください。</p>
+</section>
+<section id="quiz" class="panel hidden">
+<div class="top"><span id="progress"></span><span id="score"></span></div><div class="track"><div id="fill" class="fill"></div></div>
+<div id="chapter" class="chapter"></div><div id="question" class="question"></div>
+<div id="choiceArea" class="answers"></div>
+<div id="inputArea" class="hidden"><input id="typed" type="text" autocomplete="off" placeholder="答えを入力"><div class="actions"><button class="primary" onclick="submitTyped()">回答する</button></div></div>
+<div id="feedback" class="feedback" aria-live="polite"></div>
+<div class="actions"><button id="next" class="primary hidden" onclick="nextQuestion()">次の問題へ</button><button class="secondary" onclick="quitQuiz()">設定に戻る</button></div>
+</section>
+<section id="result" class="panel result hidden"><h2>結果</h2><div id="final" class="score"></div><p id="message"></p><button class="primary" onclick="backHome()">もう一度挑戦</button></section>
+</main><script>
+const bank = [{"n": 1, "q": "柔道は嘉納治五郎が我が国の伝統的な武術の一つであった（　）を新しい原理のもとに集大成して創始したものである。", "a": "柔術", "chapter": 1}, {"n": 2, "q": "（日本伝講道館）柔道の創始者は（　）で、天神真楊流と起倒流等の柔術を修行した。", "a": "嘉納治五郎", "chapter": 1}, {"n": 3, "q": "柔道修行の目的とする標語は「（　）・自他共栄」の八文字で示した。", "a": "精力善用", "chapter": 1}, {"n": 4, "q": "柔道の目的は、攻撃防御の練習によって（　）及び精神を鍛錬修養し、柔道の神髄を体得することである。", "a": "身体", "chapter": 1}, {"n": 5, "q": "稽古衣（柔道衣）は上衣（うわぎ）、下穿き（したばき）、（　）の三つで一揃いである。", "a": "帯", "chapter": 1}, {"n": 6, "q": "上衣は右襟を（　）側に、左襟を外側になるように着用する。", "a": "内", "chapter": 1}, {"n": 7, "q": "上衣は右襟を内側に、左襟を（　）側になるように着用する。", "a": "外", "chapter": 1}, {"n": 8, "q": "姿勢を二大別すると、自然体と自護体があり、自然体には（　）、右自然体、左自然体がある。", "a": "自然本体", "chapter": 1}, {"n": 9, "q": "姿勢を二大別すると、自然体と自護体があり、自護体には（　）、右自護体、左自護体がある。", "a": "自護本体", "chapter": 1}, {"n": 10, "q": "自然本体の姿勢から、右足を半歩前へ踏み出して直立した姿勢を（　）という。", "a": "右自然体", "chapter": 1}, {"n": 11, "q": "受け身とは、倒れ方のことで、相手に投げられた時に怪我もせず、苦痛も感じないように（　）に倒れる方法をいう。", "a": "安全", "chapter": 1}, {"n": 12, "q": "受け身には、後ろ受け身、（　）、前回り受け身、前受け身などがある。", "a": "横受け身", "chapter": 1}, {"n": 13, "q": "基本的な正しい組み方は、一方の手で横襟を順に取り、一方の手で（　）を順に持つ。", "a": "外中袖", "chapter": 1}, {"n": 14, "q": "進退動作には、歩み足（歩行足）と（　）による移動とがある。", "a": "継ぎ足", "chapter": 1}, {"n": 15, "q": "進退動作・体さばきには（　）が基本とされている。", "a": "すり足", "chapter": 1}, {"n": 16, "q": "（　）とは、相手を不安定な姿勢にするため、自分の身体を前後左右に移動したり、方向を変えて相手を崩し、同時に相手を投げるのに都合の良い姿勢になることをいう。", "a": "体さばき", "chapter": 1}, {"n": 17, "q": "基本的体さばきには、前さばき、（　）、後ろさばき、後ろ回りさばきなどがある。", "a": "前回りさばき", "chapter": 1}, {"n": 18, "q": "右足前回りさばきの方法は、自然体から右足を左足の前方に出し、（　）度回り込みながら体をさばく。", "a": "180", "chapter": 1}, {"n": 19, "q": "固技の攻防に必要な体さばきには、体の移動、開く、反らす、曲げる、横にかわす、（　）を締める、脚を伸ばす、回すなどがある。", "a": "脇", "chapter": 1}, {"n": 20, "q": "崩し（作り）の方法には、真前、真後、右前隅、左前隅、右後隅、左後隅、右横、左横の八方の基本があり、これを（　）（作り）という。", "a": "八方の崩し", "chapter": 1}, {"n": 21, "q": "技を施し投げる方を「（　）」、投げられる方を「受（うけ）」という。", "a": "取", "chapter": 1}, {"n": 22, "q": "礼は、人と交わるに当たり、まずその人格を尊重し、これに敬意を表すことに発し、人と人の交際をととのえ、社会秩序を保つ道であり、（　）はこの精神をあらわす作法である。", "a": "礼法", "chapter": 1}, {"n": 23, "q": "精力善用・自他共栄の道を学ぶ柔道人は、内に（　）を深め、外に礼法を正しく守ることが肝要である。", "a": "礼の精神", "chapter": 1}, {"n": 24, "q": "柔道五教の技は大正9年に改正され、一教に組まれた代表的な技は（　）本で五教まで編成されている。", "a": "8", "chapter": 2}, {"n": 25, "q": "柔道の技は、投技、固技、（　）の三部門より成り立っている。", "a": "当身技", "chapter": 2}, {"n": 26, "q": "投技の仕組みは崩しと（　）と掛けから成り立っている。", "a": "作り", "chapter": 2}, {"n": 27, "q": "投技は、立技と（　）の二種類に分けられる。", "a": "捨身技", "chapter": 2}, {"n": 28, "q": "立技は、（　）、腰技、足技の三種に分類し、捨身技は真捨身技、横捨身技の二種に区別する。", "a": "手技", "chapter": 2}, {"n": 29, "q": "立技は、手技、（　）、足技の三種に分類する。", "a": "腰技", "chapter": 2}, {"n": 30, "q": "立技は、手技、腰技、（　）の三種に分類する。", "a": "足技", "chapter": 2}, {"n": 31, "q": "固技は、抑込技、絞技、（　）の総称である。", "a": "関節技", "chapter": 2}, {"n": 32, "q": "（　）技とは、拳、手刀、膝頭、頭、踵などにて、相手の急所を突き・打つ・蹴る等の方法により、相手を卒倒させる技をいう。", "a": "当身", "chapter": 2}, {"n": 33, "q": "手技には、浮落、背負投、（　）車、体落などがある。", "a": "肩", "chapter": 2}, {"n": 34, "q": "（　）技には、浮腰、払腰、跳腰、釣込腰などがある。", "a": "腰", "chapter": 2}, {"n": 35, "q": "足技には、大外刈、小内刈、（　）股、膝車等がある。", "a": "内", "chapter": 2}, {"n": 36, "q": "投の形における真捨身技には、巴投、隅返、（　）の3本の技がある。", "a": "裏投", "chapter": 2}, {"n": 37, "q": "（　）捨身技には、浮技、横車、谷落、横掛等がある。", "a": "横", "chapter": 2}, {"n": 38, "q": "相手が小内刈をかけてきた場合、（　）、支釣込足、膝車などの技に変化しえる。", "a": "巴投", "chapter": 2}, {"n": 39, "q": "抑込技とは、相手を大体（　）にし、自分は相手の上で概ね向かい合った形にばって束縛を受けずに制している形をいう。", "a": "仰向け", "chapter": 2}, {"n": 40, "q": "抑込技には袈裟固、崩袈裟固、上四方固、肩固、横四方固などがある。これらは（　）本の技である。", "a": "本", "chapter": 2}, {"n": 41, "q": "関節技については、（　）関節以外の関節をとってはならない。", "a": "肘", "chapter": 2}, {"n": 42, "q": "（　）技には、腕緘、腕挫十字固、腕挫脚固等がある。", "a": "関節", "chapter": 2}, {"n": 43, "q": "絞技には、並（　）絞、裸絞、送襟絞等がある。", "a": "十字", "chapter": 2}, {"n": 44, "q": "柔道の礼式には立礼と（　）の二つがある。", "a": "拝礼", "chapter": 3}, {"n": 45, "q": "礼式は、立礼と（　）とに分かれている。", "a": "座礼", "chapter": 3}, {"n": 46, "q": "立礼の仕方は、両足のかかとをつけ、背筋を伸ばし、両手の指先が（　）の頭の少し上のところで静止する。", "a": "膝", "chapter": 3}, {"n": 47, "q": "立礼の上体の角度は約（　）度である。", "a": "30", "chapter": 3}, {"n": 48, "q": "座礼では、両手人差指を約（　）センチ離し、八の字にして畳につく。", "a": "6", "chapter": 3}, {"n": 49, "q": "（　）練習とは、同じ技を繰り返し練習し、崩し、体さばき、掛け方、力の用い方などを身につける方法をいう。", "a": "かかり", "chapter": 3}, {"n": 50, "q": "（　）練習とは、技や移動条件を互いに約束して練習する方法をいう。", "a": "約束", "chapter": 3}, {"n": 51, "q": "（　）練習とは、かかり練習や約束練習で習得したものを総合的に練習するものである。", "a": "自由", "chapter": 3}, {"n": 52, "q": "柔道の（　）は、試合者や審判員が規則を自主的に承認順守しながら日頃の鍛錬の技能を互いに試み合う方法である。", "a": "試合", "chapter": 3}, {"n": 53, "q": "投技の「一本」の評価基準は、スピード、（　）、背中が着くことである。", "a": "力強さ", "chapter": 4}, {"n": 54, "q": "投技の「一本」の条件は、着地の終わりまでしっかりと（　）していることである。", "a": "コントロール", "chapter": 4}, {"n": 55, "q": "投技の「技あり」の条件は、一本に必要な要素のうち（　）が部分的に不足している場合である。", "a": "1つ", "chapter": 4}, {"n": 56, "q": "投技の「有効」の条件では、尻餅（上半身が背中側に（　）度以上傾く）が評価される。", "a": "90", "chapter": 4}, {"n": 57, "q": "投技の「有効」の条件では、背中（　）の着地などにスコアが与えられる。", "a": "上部", "chapter": 4}, {"n": 58, "q": "「抑え込み」の基準は、抑えられた試合者が相手により制せられており、畳に（　）がついていること。", "a": "背", "chapter": 4}, {"n": 59, "q": "「抑え込み」の基準は、畳に背と（　）がついていること。", "a": "肩", "chapter": 4}, {"n": 60, "q": "「抑え込み」の基準は、相手を横側・（　）・身体の上から制していること。", "a": "頭上", "chapter": 4}, {"n": 61, "q": "抑えられている試合者は、相手の（　）で自分の脚または身体が制せられていないこと。", "a": "脚", "chapter": 4}, {"n": 62, "q": "抑え込みの時間は、「一本」が（　）秒。", "a": "20", "chapter": 4}, {"n": 63, "q": "抑え込みの時間は、「技あり」が（　）秒以上20秒未満。", "a": "10", "chapter": 4}, {"n": 64, "q": "抑え込みの時間は、「有効」が（　）秒以上10秒未満。", "a": "5", "chapter": 4}, {"n": 65, "q": "規則を2分化し、軽微な違反（（　）的な罰則）は「指導」とする。", "a": "技術", "chapter": 4}, {"n": 66, "q": "重大な違反（（　）な行為と柔道精神に反する行為）は「反則負け」とする。", "a": "危険", "chapter": 4}, {"n": 67, "q": "立ち姿勢において、組む前にでも組んだあとにでも全く（　）動作を取らない場合には指導が与えられる。", "a": "攻撃", "chapter": 4}, {"n": 68, "q": "（　）に取り組まない場合は指導が与えられる。", "a": "故意", "chapter": 4}, {"n": 69, "q": "自分の（　）を手で押さえて相手に握らせないことは指導である。", "a": "襟", "chapter": 4}, {"n": 70, "q": "立ち姿勢において、防御のために相手の袖口を握り続けることは「指導」である。空欄の語は（　）。", "a": "袖口", "chapter": 4}, {"n": 71, "q": "寝姿勢において、相手の袖・（　）の中に指を入れることは認められる。", "a": "下履き", "chapter": 4}, {"n": 72, "q": "「（　）的な組み方」でない場合でも、ポジティブな状態であれば継続する。", "a": "標準", "chapter": 4}, {"n": 73, "q": "（　）（正中線）を越えた組み方は、「標準的な組み方」とは認めない。", "a": "脊柱", "chapter": 4}, {"n": 74, "q": "首抜きは抜いた後に（　）をすれば良い。", "a": "攻撃", "chapter": 4}, {"n": 75, "q": "（　）に引き込むことは「指導」となる。", "a": "寝技", "chapter": 4}, {"n": 76, "q": "片手または両手で、もしくは片腕または両腕で（　）より下へ直接の攻撃・防御は「指導」となる。", "a": "内股上部", "chapter": 4}, {"n": 77, "q": "片手または両手で、もしくは片腕または両腕で内股上部より下へ直接の（　）・防御は「指導」となる。", "a": "攻撃", "chapter": 4}, {"n": 78, "q": "相手の脚や（　）を蹴ることは「指導」となる。", "a": "足首", "chapter": 4}, {"n": 79, "q": "柔道衣の上衣または（　）を使って、あるいは直接指で絞技を施すことは「指導」となる。", "a": "帯", "chapter": 4}, {"n": 80, "q": "相手の胴、頭、首を（　）で挟んで絞めることは「指導」となる。", "a": "脚", "chapter": 4}, {"n": 81, "q": "相手の握りを切るために、相手の手または腕を自分の（　）や足でできることは「指導」となる。", "a": "膝", "chapter": 4}, {"n": 82, "q": "相手の握りを切るために、相手の手または腕を自分の膝や（　）でできることは「指導」となる。", "a": "足", "chapter": 4}, {"n": 83, "q": "相手の握りを解くために、相手の指を（　）にとることは「指導」となる。", "a": "逆", "chapter": 4}, {"n": 84, "q": "立技、寝技のいずれにおいても、（　）に場外に出るか、相手を場外に押し出すことは「指導」となる。", "a": "場外", "chapter": 4}, {"n": 85, "q": "試合中に時間を止めて、（　）を束ねることは1回まで許される。", "a": "髪", "chapter": 4}, {"n": 86, "q": "腰を曲げ、頭を下げた（　）姿勢を取り続けることは禁止されている。", "a": "低い", "chapter": 4}, {"n": 87, "q": "（　）的な攻撃をすること（掛け逃げ）は禁止されている。", "a": "破壊", "chapter": 4}, {"n": 88, "q": "相手を組ませないようにするために、（　）を嫌うことは禁止されている。", "a": "組み手", "chapter": 4}, {"n": 89, "q": "（　）関節以外の関節をとることは反則負けとなる。", "a": "肘", "chapter": 4}, {"n": 90, "q": "背を畳につけている相手を引き上げ、畳に突き落とすことは「反則負け」となる。", "a": "反則負け", "chapter": 4}, {"n": 91, "q": "相手が払腰等を掛けたとき、相手の支える脚を（　）側から刈ることは禁止されている。", "a": "内側", "chapter": 4}, {"n": 92, "q": "主審の（　）に従わないことは反則負けとなる。", "a": "指示", "chapter": 4}, {"n": 93, "q": "相手の身体（特に頸椎・脊椎等）を傷つけたり、（　）を及ぼすような動作をすることは反則負けとなる。", "a": "危害", "chapter": 4}, {"n": 94, "q": "寝技において相手の背中に膝で極めて過大な（　）をかけたときには反則負けとなる。", "a": "圧力", "chapter": 4}, {"n": 95, "q": "ダイビングは頭部と（　）が着地した場合とする。", "a": "両肩", "chapter": 4}, {"n": 96, "q": "背中からの着地を（　）で防ぐ行為については、相手の技に対して「一本」と評価する。", "a": "ブリッジ", "chapter": 4}, {"n": 97, "q": "無意味な発声、相手や審判員の人格を無視するような（　）を行うことは反則負けとなる。", "a": "言動", "chapter": 4}, {"n": 98, "q": "肘関節を固定し、相手の逃げ場を無くして一気に体を捨てる危険行為は、（　）となる。", "a": "反則負け", "chapter": 4}, {"n": 99, "q": "危険行為でも、相手に逃げる余地がある場合は（　）が与えられる。", "a": "指導", "chapter": 4}, {"n": 100, "q": "硬い物質または（　）を身に付けていることは反則負けとなる。", "a": "金属", "chapter": 4}, {"n": 101, "q": "（　）掛を試みることは反則負けとなる。", "a": "河津", "chapter": 4}, {"n": 102, "q": "負傷により試合者自身が医師を要求して診察を受けた場合、相手の「（　）勝ち」となる。", "a": "棄権", "chapter": 4}, {"n": 103, "q": "出血の場合、同じ箇所は2度まで（　）処置が認められる。", "a": "止血", "chapter": 4}, {"n": 104, "q": "指の（　）等の負傷も、同じ箇所を2度までは自分で治すことができる。", "a": "脱臼", "chapter": 4}, {"n": 105, "q": "寝技で抑え込みが続いている場合、両者の身体が（　）に出たとしても試合は継続される。", "a": "場外", "chapter": 4} ,
+{"n":1,"q":"日本伝講道館の創始者は（　）で柔術の天神真楊流と起倒流を修行した。","a":"嘉納治五郎","chapter":0},
+{"n":2,"q":"柔道修行の目的とする標語は（　）・自他共栄の八文字で示した。","a":"精力善用","chapter":0},
+{"n":3,"q":"稽古衣（柔道衣）は上衣・下穿き・（　）の三つで一揃いである。","a":"帯","chapter":0},
+{"n":4,"q":"柔道の姿勢は（　）と自護体がある。","a":"自然体","chapter":0},
+{"n":5,"q":"自然体には自然本体・右自然体・（　）がある。","a":"左自然体","chapter":0},
+{"n":6,"q":"自護体には自護本体・右自護体・（　）がある。","a":"左自護体","chapter":0},
+{"n":7,"q":"受け身には後受け身・横受け身・前受け身・（　）などがある。","a":"前回り受け身","chapter":0},
+{"n":8,"q":"進退動作には歩み足と（　）がある。","a":"継ぎ足","chapter":0},
+{"n":9,"q":"進退動作・体さばきには（　）が基本とされている。","a":"すり足","chapter":0},
+{"n":10,"q":"柔道の技は投技・固技・（　）の三部門で成り立っている。","a":"当身技","chapter":0},
+{"n":11,"q":"投技は立技と（　）の二種類に分かれる。","a":"捨身技","chapter":0},
+{"n":12,"q":"固技は抑込技・絞技・（　）の総称である。","a":"関節技","chapter":0},
+{"n":13,"q":"立技には手技・腰技・（　）がある。","a":"足技","chapter":0},
+{"n":14,"q":"捨身技には真捨身技・（　）がある。","a":"横捨身技","chapter":0},
+{"n":15,"q":"抑込技には袈裟固・崩袈裟固・上四方固・肩固・（　）などがある。","a":"横四方固","chapter":0},
+{"n":16,"q":"柔道の投げ技は（　）・作り・掛けの順番で構成される。","a":"崩し","chapter":0},
+{"n":17,"q":"技の名称は投げの形の（　）本を漢字で書けるようにする。","a":"12","chapter":0},
+{"n":18,"q":"国際ルールの指導や反則負けなどをしっかり（　）する。","a":"理解","chapter":0},
+{"n":19,"q":"柔道は格闘する相手がいて初めて成立する（　）である。","a":"スポーツ","chapter":0},
+{"n":20,"q":"一定のルールに従って対人的能力を（　）合うスポーツである。","a":"競い","chapter":0},
+{"n":21,"q":"互いに競技規則を守り、相手を（　）して、公正な態度で安全に行うスポーツである。","a":"尊重","chapter":0}];
+const titles={0:"黒帯をつけるにあたり最低限覚えること",1:"第1節｜基本に関する問題",2:"第2節｜技（わざ）に関する問題",3:"第3節｜稽古及び試合に関する問題",4:"第4節｜審判規定に関する問題"};
+const $=id=>document.getElementById(id);
+let quiz=[],idx=0,score=0,done=false,mode="choice";
+function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+function normalize(s){return String(s).normalize("NFKC").replace(/[\\s　。、・「」『』（）()]/g,"").toLowerCase()}
+function startQuiz(){
+ const ch=$("chapterSelect").value;mode=$("modeSelect").value;
+ let pool=bank.filter(q=>ch==="all"||q.chapter===Number(ch));
+ const count=$("countSelect").value;if(count!=="all")pool=shuffle(pool).slice(0,Number(count));
+ quiz=pool;idx=0;score=0;$("start").classList.add("hidden");$("result").classList.add("hidden");$("quiz").classList.remove("hidden");render();
+}
+function render(){
+ done=false;const q=quiz[idx];$("progress").textContent=`${idx+1} / ${quiz.length}問`;$("score").textContent=`正解 ${score}`;$("fill").style.width=`${idx/quiz.length*100}%`;
+ $("chapter").textContent=titles[q.chapter]+`｜問題 ${q.n}`;
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ $("question").innerHTML=esc(q.q).replace(/（[^）]*）/g,m=>`<strong>${m}</strong>`).replace(/\([^)]*\)/g,m=>`<strong>${m}</strong>`);$("feedback").className="feedback";$("feedback").textContent="";$("next").classList.add("hidden");
+ $("choiceArea").innerHTML="";$("typed").value="";
+ $("choiceArea").classList.toggle("hidden",mode!=="choice");$("inputArea").classList.toggle("hidden",mode!=="input");
+ if(mode==="choice"){
+  const terms=[...new Set(bank.map(x=>x.a))];const opts=shuffle([q.a,...shuffle(terms.filter(x=>normalize(x)!==normalize(q.a))).slice(0,3)]);
+  opts.forEach((v,i)=>{const b=document.createElement("button");b.className="choice";const l=document.createElement("span");l.className="letter";l.textContent="ABCD"[i];const t=document.createElement("span");t.textContent=v;b.append(l,t);b.onclick=()=>answer(v,b);$("choiceArea").appendChild(b)});
+ }else{$("typed").focus()}
+}
+function answer(value,button){
+ if(done)return;done=true;const ok=normalize(value)===normalize(quiz[idx].a);
+ if(ok)score++;
+ if(mode==="choice"){[...$("choiceArea").children].forEach(b=>{b.disabled=true;if(normalize(b.lastChild.textContent)===normalize(quiz[idx].a))b.classList.add("correct")});if(!ok)button.classList.add("wrong")}
+ showFeedback(ok);
+}
+function submitTyped(){if(done)return;const v=$("typed").value.trim();if(!v){$("typed").focus();return}answer(v,null)}
+$("typed").addEventListener("keydown",e=>{if(e.key==="Enter")submitTyped()});
+function showFeedback(ok){const f=$("feedback");f.className="feedback show "+(ok?"good":"bad");f.textContent=ok?"正解！":"不正解。正解："+quiz[idx].a;$("score").textContent=`正解 ${score}`;$("next").textContent=idx===quiz.length-1?"結果を見る":"次の問題へ";$("next").classList.remove("hidden")}
+function nextQuestion(){idx++;if(idx>=quiz.length){$("quiz").classList.add("hidden");$("result").classList.remove("hidden");$("final").textContent=`${score} / ${quiz.length}`;$("message").textContent=score===quiz.length?"全問正解！すばらしい！":"間違えた問題は、正解を確認して復習しよう。";return}render()}
+function quitQuiz(){backHome()}
+function backHome(){$("quiz").classList.add("hidden");$("result").classList.add("hidden");$("start").classList.remove("hidden")}
+</script></body></html>
